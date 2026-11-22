@@ -53,3 +53,19 @@ values (2, '2026-04-09', NULL, 'Started 3/5 tasks promptly; needed 2 reminders')
 
 insert into scores (goal_id, score_date, value, notes)
 values (3, '2026-04-20', 50, NULL);
+
+-- GOAL BANK SEED DATA
+insert into goal_bank (teacher_id, category_id, goal_text, is_stock)
+values (NULL, 1, 'any reading goal this is mock data', true);
+
+insert into goal_bank (teacher_id, category_id, goal_text, is_stock)
+values (NULL, 2, 'any match goal this is mock data', true);
+
+insert into goal_bank (teacher_id, category_id, goal_text, is_stock)
+values (NULL, 3, 'any behaviour goal this is mock data', true);
+
+insert into goal_bank (teacher_id, category_id, goal_text, is_stock)
+values (2, 1, 'another reading goal this is mock data', false);
+
+insert into goal_bank (teacher_id, category_id, goal_text, is_stock)
+values (3, 2, 'another math goal this is mock data', false);
