@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from routers import categories, goals, scores, students
+from routers import categories, goal_bank, goals, scores, students
 
 app = FastAPI()
 
@@ -17,3 +17,5 @@ app.include_router(goals.router)
 app.include_router(scores.router)
 # Goal Categories endpoints
 app.include_router(categories.router)
+# Goal Bank endpoints
+app.include_router(goal_bank.router)
