@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException
 from psycopg.rows import dict_row
 
 from config import CURRENT_TEACHER_ID
+from models import GoalBankCreate
 
 router = APIRouter(prefix="/goal-bank", tags=["goal-bank"])
 
@@ -27,8 +28,8 @@ def get_goal(goal_bank_id: int):
     with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
         goal = conn.execute(
             """
-            SELECT * FROM goal_bank WHERE teacher_id = %s OR goal_bank_id = %s
-            """, (CURRENT_TEACHER_ID, goal_bank_id)
+            SELECT * FROM goal_bank WHERE goal_bank_id = %s AND (teacher_id = %s OR is_stock)
+            """, (goal_bank_id, CURRENT_TEACHER_ID, )
 ).fetchone()
     if not goal:
         raise HTTPException(status_code=404, detail="Goal not found")
@@ -37,6 +38,22 @@ def get_goal(goal_bank_id: int):
 
 # POST add a goal to the bank (also used to save a student's goal)
 # /goal-bank
+@router.post("")
+def create_goal(new_goal: GoalBankCreate):
+    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+        goal = conn.execute(
+            """
+            INSERT INTO goal_bank (
+                teacher_id,
+                goal_text
+            )
+            VALUES (%s, %s)
+            RETURNING *
+            """,
+            (CURRENT_TEACHER_ID, new_goal.goal_text)
+        ).fetchone()
+    return goal
+        
 
 # PATCH edit a bank goal (not stock goals)
 # /goal-bank/{goal_bank_id}
