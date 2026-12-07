@@ -50,3 +50,7 @@ class ScoreUpdate(BaseModel):
     score_date: date | None = None
     value: float | None = None
     notes: str | None = None
+
+class GoalBankCreate(BaseModel):
+    category_id: int
+    goal_text: str 
