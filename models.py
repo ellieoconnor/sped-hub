@@ -54,3 +54,7 @@ class ScoreUpdate(BaseModel):
 class GoalBankCreate(BaseModel):
     category_id: int
     goal_text: str 
+
+class GoalBankUpdate(BaseModel):
+    category_id: int | None = None
+    goal_text: str | None = None
