@@ -27,7 +27,7 @@ def get_student(student_id: int):
     return student
 
 # POST Add a student (POST /students)
-@router.post("")
+@router.post("", status_code=201)
 def create_student(new_student: StudentCreate):
     with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
         student = conn.execute(
