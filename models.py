@@ -52,4 +52,5 @@ class ScoreUpdate(BaseModel):
     notes: str | None = None
 
 class GoalBankCreate(BaseModel):
+    category_id: int
     goal_text: str 

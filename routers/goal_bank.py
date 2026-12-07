@@ -38,19 +38,21 @@ def get_goal(goal_bank_id: int):
 
 # POST add a goal to the bank (also used to save a student's goal)
 # /goal-bank
-@router.post("")
+@router.post("", status_code=201)
 def create_goal(new_goal: GoalBankCreate):
     with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
         goal = conn.execute(
             """
             INSERT INTO goal_bank (
                 teacher_id,
-                goal_text
+                category_id,
+                goal_text,
+                is_stock
             )
-            VALUES (%s, %s)
+            VALUES (%s, %s, %s, false)
             RETURNING *
             """,
-            (CURRENT_TEACHER_ID, new_goal.goal_text)
+            (CURRENT_TEACHER_ID, new_goal.category_id, new_goal.goal_text)
         ).fetchone()
     return goal
         
