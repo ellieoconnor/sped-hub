@@ -1,9 +1,8 @@
 
-import psycopg
 from fastapi import APIRouter, HTTPException
-from psycopg.rows import dict_row
 
 from config import CURRENT_TEACHER_ID
+from db import get_conn
 from models import GoalBankCreate, GoalBankUpdate
 
 router = APIRouter(prefix="/goal-bank", tags=["goal-bank"])
@@ -12,7 +11,7 @@ router = APIRouter(prefix="/goal-bank", tags=["goal-bank"])
 # /goal-bank
 @router.get("")
 def list_bank_goals():
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         bank_goals = conn.execute(
             """
             SELECT * FROM goal_bank WHERE teacher_id = %s OR is_stock
@@ -25,7 +24,7 @@ def list_bank_goals():
 # /goal-bank/{goal_bank_id}
 @router.get("/{goal_bank_id}")
 def get_bank_goal(goal_bank_id: int):
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         bank_goal = conn.execute(
             """
             SELECT * FROM goal_bank WHERE goal_bank_id = %s AND (teacher_id = %s OR is_stock)
@@ -40,7 +39,7 @@ def get_bank_goal(goal_bank_id: int):
 # /goal-bank
 @router.post("", status_code=201)
 def create_bank_goal(new_goal: GoalBankCreate):
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         bank_goal = conn.execute(
             """
             INSERT INTO goal_bank (
@@ -61,7 +60,7 @@ def create_bank_goal(new_goal: GoalBankCreate):
 # /goal-bank/{goal_bank_id}
 @router.patch("/{goal_bank_id}")
 def update_bank_goal(goal_bank_id: int, changes: GoalBankUpdate):
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         bank_goal = conn.execute(
             """
             UPDATE goal_bank
@@ -86,7 +85,7 @@ def update_bank_goal(goal_bank_id: int, changes: GoalBankUpdate):
 # /goal-bank/{goal_bank_id}
 @router.delete("/{goal_bank_id}", status_code=204)
 def delete_bank_goal(goal_bank_id: int):
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         bank_goal = conn.execute(
             """
             DELETE
