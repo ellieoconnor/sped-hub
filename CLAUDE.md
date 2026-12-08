@@ -41,7 +41,7 @@ Plans, Claude web notes, and issue drafts live in ~/Coding/workbench/projects/sp
 
 ## Project layout and conventions
 - main.py is just the app. It imports each router and calls `app.include_router(...)`.
-- routers/students.py (prefix `/students`), routers/goals.py (no prefix: `/students/{student_id}/goals` and `/goals/{goal_id}`), routers/scores.py (prefix `/goals/{goal_id}/scores`).
+- routers/students.py (prefix `/students`), routers/goals.py (no prefix: `/students/{student_id}/goals` and `/goals/{goal_id}`), routers/scores.py (prefix `/goals/{goal_id}/scores`), routers/categories.py (prefix `/goal-categories`), routers/goal_bank.py (prefix `/goal-bank`, functions `*_bank_goal`).
 - Function names: `list_x`, `get_x`, `create_x`, `update_x`, `delete_x`. Results named `student` / `students` etc.
 - Triple-quoted multi-line SQL.
 - Errors use FastAPI's default `{"detail": ...}` shape with real status codes (404 not found, 201 created, 204 deleted).
@@ -51,7 +51,9 @@ Plans, Claude web notes, and issue drafts live in ~/Coding/workbench/projects/sp
 ## Ownership (the important pattern)
 Until login exists, every endpoint acts as teacher 2 (Duncan) via `CURRENT_TEACHER_ID` in config.py. At login it becomes the session teacher's id, never something from the URL.
 
-Only `students` has `teacher_id`. Everything else proves ownership through `students.teacher_id`:
+`goal_bank` has its own `teacher_id`, so it uses a direct WHERE like `students`: reads are `teacher_id = %s OR is_stock`, writes are `teacher_id = %s` (stock goals have NULL teacher_id, so they never match). goal_categories is shared, with no ownership.
+
+Apart from those, only `students` has `teacher_id`. Everything else proves ownership through `students.teacher_id`:
 - GETs and pre-checks: `JOIN students ON ... WHERE ... AND students.teacher_id = %s`
 - PATCH/DELETE on goals: `AND student_id IN (SELECT student_id FROM students WHERE teacher_id = %s)`
 - PATCH/DELETE on scores: `AND scores.goal_id IN (SELECT goal_id FROM student_goals WHERE student_id IN (SELECT student_id FROM students WHERE teacher_id = %s))`
@@ -65,7 +67,7 @@ Only `students` has `teacher_id`. Everything else proves ownership through `stud
 - goal_categories: 1 Reading/Comprehension, 2 Math/Computation, 3 Behaviour/On-task
 - Goals: 1 (numeric) and 2 (notes-only) for Jeff, 3 for Annie
 - Scores: 1 to 3 on goal 1, 4 on goal 2 (notes-only), 5 on goal 3 (Annie)
-- goal_bank: not seeded yet
+- goal_bank: 1 to 3 stock (teacher_id NULL, is_stock true, categories 1, 2, 3), 4 for teacher 2 (category 1), 5 for teacher 3 (category 2, must never show for teacher 2). Rows 6+ are from POST tests and go away on reseed.
 
 ## Tables (schema.sql is the truth)
 - goal_categories: category_id, domain, skill (nullable)
@@ -76,11 +78,8 @@ Only `students` has `teacher_id`. Everything else proves ownership through `stud
 ## The 8 API milestones
 1. to 5. Students CRUD: done
 6. Goals, then scores: done
-7. **Lookups (current):**
-   - **GET /goal-categories**: new routers/categories.py, prefix `/goal-categories`. Shared lookup data, so no ownership check and no URL ids. Done when /docs shows it and it returns the 3 categories.
-   - **Goal bank** (`/goal-bank`): GET list (mine + stock: `teacher_id = %s OR is_stock`), POST (a bank goal owned by me, is_stock false), GET one, PATCH and DELETE (only my own, never stock goals). Needs seeding first. Talk me through the design before I write it.
-   - Done when the dropdown data is ready for the frontend.
-8. Tidy up: one shared db connection helper (db.py `get_conn()`, maybe a pool + `Depends` later), a few pytest tests (my /docs checks become tests), a clean 400 instead of 500 for a bad category_id or CHECK failure, decide CASCADE vs 409 for deleting a goal that has scores, PATCH option B. Done when the tests pass with one command.
+7. Lookups: done. GET /goal-categories, and goal bank full CRUD (GET list and GET one: mine OR stock; POST, PATCH, DELETE: mine only).
+8. **Tidy up (current):** one shared db connection helper (db.py `get_conn()`, maybe a pool + `Depends` later), a few pytest tests (my /docs checks become tests), a clean 400 instead of 500 for a bad category_id or CHECK failure, decide CASCADE vs 409 for deleting a goal that has scores, PATCH option B. Done when the tests pass with one command.
 
 ## Run it (from ~/Coding/sped-hub)
 - Start Postgres: `brew services start postgresql@17`
