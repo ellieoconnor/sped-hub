@@ -84,3 +84,10 @@ def update_goal(goal_bank_id: int, changes: GoalBankUpdate):
 
 # DELETE delete a bank goal (not stock goal)
 # /goal-bank/{goal_bank_id}
+@router.delete("/{goal_bank_id}", status_code=204)
+def delete_bank_goal(goal_bank_id: int):
+    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+        goal = conn.execute("DELETE FROM goal_bank WHERE goal_bank_id = %s AND teacher_id = %s RETURNING goal_bank_id",
+                            (goal_bank_id, CURRENT_TEACHER_ID),).fetchone()
+    if not goal:
+        raise HTTPException(status_code=404, detail="Goal not found")
