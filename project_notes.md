@@ -22,5 +22,5 @@
    1. [x] Seed goal categories and goals (3 goals loaded)
    2. [x] GET /students/{id}/goals (ownership check through the student)
    3. [x] Seed scores and build score endpoints
-7. Lookups (GET /categories, goal bank). Done when the dropdown data is there for the frontend to use.
+7. [x] Lookups (GET /categories, goal bank). Done when the dropdown data is there for the frontend to use.
 8. Tidy up. Put the database connection in one shared place and add a few automated tests. Done when the tests pass with one command.
