@@ -1,8 +1,7 @@
-import psycopg
 from fastapi import APIRouter, HTTPException
-from psycopg.rows import dict_row
 
 from config import CURRENT_TEACHER_ID
+from db import get_conn
 from models import ScoreCreate, ScoreUpdate
 
 router = APIRouter(prefix="/goals/{goal_id}/scores", tags=["scores"])
@@ -11,7 +10,7 @@ router = APIRouter(prefix="/goals/{goal_id}/scores", tags=["scores"])
 # /goals/{goal_id}/scores
 @router.get("")
 def list_scores(goal_id: int):
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         goal = conn.execute(
             """
             SELECT student_goals.*
@@ -33,7 +32,7 @@ def list_scores(goal_id: int):
 # /goals/{goal_id}/scores/{score_id}
 @router.get("/{score_id}")
 def get_score(goal_id: int, score_id: int):
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         score = conn.execute(
             """
             SELECT scores.* 
@@ -54,7 +53,7 @@ def get_score(goal_id: int, score_id: int):
 # /goals/{goal_id}/scores
 @router.post("", status_code=201)
 def create_a_score(goal_id: int, new_score: ScoreCreate):
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         # make sure the goal exists and is correct
         goal = conn.execute(
                     """
@@ -93,7 +92,7 @@ def create_a_score(goal_id: int, new_score: ScoreCreate):
 # /goals/{goal_id}/scores/{score_id}
 @router.patch("/{score_id}")
 def update_score(goal_id: int, score_id: int, changes: ScoreUpdate):
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         score = conn.execute(
             """
             UPDATE scores
@@ -132,7 +131,7 @@ def update_score(goal_id: int, score_id: int, changes: ScoreUpdate):
 # /goals/{goal_id}/scores/{score_id}
 @router.delete("/{score_id}", status_code=204)
 def delete_score(goal_id: int, score_id: int):
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         score = conn.execute(
             """
             DELETE FROM scores

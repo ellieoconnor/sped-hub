@@ -1,8 +1,7 @@
-import psycopg
 from fastapi import APIRouter, HTTPException
-from psycopg.rows import dict_row
 
 from config import CURRENT_TEACHER_ID
+from db import get_conn
 from models import StudentCreate, StudentUpdate
 
 router = APIRouter(prefix="/students", tags=["students"])
@@ -12,14 +11,14 @@ router = APIRouter(prefix="/students", tags=["students"])
 
 @router.get("")
 def list_students():
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         students = conn.execute("SELECT * FROM students WHERE teacher_id = %s", (CURRENT_TEACHER_ID,)).fetchall()
     return students
 
 # One student (GET /students/{id}).
 @router.get("/{student_id}")
 def get_student(student_id: int):
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         student = conn.execute("SELECT * FROM students WHERE teacher_id= %s AND student_id=%s", (CURRENT_TEACHER_ID, student_id),).fetchone()
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
@@ -29,7 +28,7 @@ def get_student(student_id: int):
 # POST Add a student (POST /students)
 @router.post("", status_code=201)
 def create_student(new_student: StudentCreate):
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         student = conn.execute(
             """
             INSERT INTO students (
@@ -61,7 +60,7 @@ def create_student(new_student: StudentCreate):
 # DELETE one student
 @router.delete("/{student_id}", status_code=204)
 def delete_student(student_id: int):
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         student = conn.execute("DELETE FROM students WHERE student_id = %s AND teacher_id = %s RETURNING student_id", (student_id, CURRENT_TEACHER_ID),).fetchone()
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
@@ -70,7 +69,7 @@ def delete_student(student_id: int):
 # TODO EO: refactor to update only the fields sent (option B), so a date can be cleared back to empty
 @router.patch("/{student_id}")
 def update_student(student_id: int, changes: StudentUpdate):
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         student = conn.execute(
             """
             UPDATE students 

@@ -1,8 +1,7 @@
-import psycopg
 from fastapi import APIRouter, HTTPException
-from psycopg.rows import dict_row
 
 from config import CURRENT_TEACHER_ID
+from db import get_conn
 from models import GoalCreate, GoalUpdate
 
 router = APIRouter(tags=["goals"])
@@ -10,7 +9,7 @@ router = APIRouter(tags=["goals"])
 # GET all of one student's goals
 @router.get("/students/{student_id}/goals")
 def list_student_goals(student_id: int):
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         # check the student belongs to the current teacher
         student = conn.execute(
             "SELECT * FROM students WHERE teacher_id = %s AND student_id = %s",
@@ -29,7 +28,7 @@ def list_student_goals(student_id: int):
 # GET one student goal
 @router.get("/goals/{goal_id}")
 def get_student_goal(goal_id: int):
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         # goal -> student -> teacher
         goal = conn.execute(
             """
@@ -49,7 +48,7 @@ def get_student_goal(goal_id: int):
 # POST — add a goal to a student
 @router.post("/students/{student_id}/goals", status_code=201)
 def create_student_goal(student_id: int, new_goal: GoalCreate):
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         # make sure student exists and is correct
         student = conn.execute(
             "SELECT * FROM students WHERE teacher_id = %s AND student_id = %s",
@@ -91,7 +90,7 @@ def create_student_goal(student_id: int, new_goal: GoalCreate):
 # PATCH — edit a goal
 @router.patch("/goals/{goal_id}")
 def update_goal(goal_id: int, changes: GoalUpdate):
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         goal = conn.execute(
             """
             UPDATE student_goals
@@ -128,7 +127,7 @@ def update_goal(goal_id: int, changes: GoalUpdate):
 # DELETE — delete one goal
 @router.delete("/goals/{goal_id}", status_code=204)
 def delete_goal(goal_id: int):
-    with psycopg.connect("dbname=sped_hub", row_factory=dict_row) as conn:
+    with get_conn() as conn:
         goal = conn.execute(
             """
             DELETE FROM student_goals
