@@ -56,3 +56,7 @@ It prints the number of rows in `teachers`, for example `Total rows: (0,)`.
 - `main.py`: the FastAPI app
 - `schema.sql`: all 8 tables (drops and recreates them)
 - `try_db.py`: a scratch script that checks Python can reach Postgres
+
+## More docs
+
+Cheat sheets for the database, testing, and Python syntax live in [`docs/`](docs/README.md).
