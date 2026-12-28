@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException
+from psycopg import errors
 
 from config import CURRENT_TEACHER_ID
 from db import get_conn
@@ -53,39 +54,42 @@ def get_score(goal_id: int, score_id: int):
 # /goals/{goal_id}/scores
 @router.post("", status_code=201)
 def create_a_score(goal_id: int, new_score: ScoreCreate):
-    with get_conn() as conn:
-        # make sure the goal exists and is correct
-        goal = conn.execute(
-                    """
-                    SELECT student_goals.*
-                    FROM student_goals
-                    JOIN students ON students.student_id = student_goals.student_id
-                    WHERE student_goals.goal_id = %s
-                    AND students.teacher_id = %s
-                    """,
-                    (goal_id, CURRENT_TEACHER_ID),
-                ).fetchone()
-        if not goal:
-            raise HTTPException(status_code=404, detail="Goal not found")
+    try:
+        with get_conn() as conn:
+            # make sure the goal exists and is correct
+            goal = conn.execute(
+                        """
+                        SELECT student_goals.*
+                        FROM student_goals
+                        JOIN students ON students.student_id = student_goals.student_id
+                        WHERE student_goals.goal_id = %s
+                        AND students.teacher_id = %s
+                        """,
+                        (goal_id, CURRENT_TEACHER_ID),
+                    ).fetchone()
+            if not goal:
+                raise HTTPException(status_code=404, detail="Goal not found")
 
-        score = conn.execute(
-            """
-            INSERT INTO scores (
-                goal_id,
-                score_date,
-                value,
-                notes
-            )
-            VALUES (%s, COALESCE(%s, CURRENT_DATE), %s, %s)
-            RETURNING *
-            """,
-            (
-                goal_id,
-                new_score.score_date,
-                new_score.value,
-                new_score.notes
-            ),
-        ).fetchone()
+            score = conn.execute(
+                """
+                INSERT INTO scores (
+                    goal_id,
+                    score_date,
+                    value,
+                    notes
+                )
+                VALUES (%s, COALESCE(%s, CURRENT_DATE), %s, %s)
+                RETURNING *
+                """,
+                (
+                    goal_id,
+                    new_score.score_date,
+                    new_score.value,
+                    new_score.notes
+                ),
+            ).fetchone()
+    except errors.CheckViolation:
+            raise HTTPException(status_code=400, detail="Either value or notes is required")
     return score
 
 # PATCH — edit a score

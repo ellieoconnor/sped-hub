@@ -1,9 +1,9 @@
 from fastapi import APIRouter, HTTPException
+from psycopg import errors, sql
 
 from config import CURRENT_TEACHER_ID
 from db import get_conn
 from models import StudentCreate, StudentUpdate
-from psycopg import errors, sql
 
 router = APIRouter(prefix="/students", tags=["students"])
 
