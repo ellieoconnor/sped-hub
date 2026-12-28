@@ -3,6 +3,7 @@ from fastapi import APIRouter, HTTPException
 from config import CURRENT_TEACHER_ID
 from db import get_conn
 from models import StudentCreate, StudentUpdate
+from psycopg import errors, sql
 
 router = APIRouter(prefix="/students", tags=["students"])
 
@@ -66,35 +67,25 @@ def delete_student(student_id: int):
         raise HTTPException(status_code=404, detail="Student not found")
 
 # PATCH to update one student
-# TODO EO: refactor to update only the fields sent (option B), so a date can be cleared back to empty
 @router.patch("/{student_id}")
 def update_student(student_id: int, changes: StudentUpdate):
-    with get_conn() as conn:
-        student = conn.execute(
-            """
-            UPDATE students 
-            SET 
-                first_name = COALESCE(%s, first_name), 
-                last_name = COALESCE(%s, last_name), 
-                grade_level = COALESCE(%s, grade_level), 
-                birth_date = COALESCE(%s, birth_date), 
-                accommodations = COALESCE(%s, accommodations), 
-                last_iep_date = COALESCE(%s, last_iep_date), 
-                next_iep_date = COALESCE(%s, next_iep_date) 
-            WHERE student_id = %s AND teacher_id = %s RETURNING *
-            """, 
-            (
-                changes.first_name, 
-                changes.last_name, 
-                changes.grade_level, 
-                changes.birth_date, 
-                changes.accommodations, 
-                changes.last_iep_date, 
-                changes.next_iep_date, 
-                student_id, 
-                CURRENT_TEACHER_ID
-            ),
+    sent = changes.model_dump(exclude_unset=True)
+    if not sent:
+        raise HTTPException(status_code=400, detail="No fields to update")
+    set_list = sql.SQL(", ").join(sql.SQL("{} = %s").format(sql.Identifier(col)) for col in sent)
+    try:
+        with get_conn() as conn:
+            student = conn.execute(
+                sql.SQL("""
+                UPDATE students 
+                SET {} 
+                WHERE student_id = %s AND teacher_id = %s RETURNING *
+                """).format(set_list), 
+                [*sent.values(), student_id, CURRENT_TEACHER_ID],
             ).fetchone()
+    except errors.NotNullViolation:
+        raise HTTPException(status_code=400, detail="Required field cannot be empty")
+
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
     return student
