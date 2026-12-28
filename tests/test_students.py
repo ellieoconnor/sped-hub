@@ -45,3 +45,36 @@ def testing_delete_student():
 def test_get_student_not_mine():
     response = client.get("/students/3")
     assert response.status_code == 404
+
+# PATCH sending null clears a nullable field (Jeff's next_iep_date is 2026-12-11 in seed.sql)
+def test_update_student_clears_date():
+    response = client.patch("/students/1", json={"next_iep_date": None})
+    assert response.status_code == 200
+    assert response.json()["next_iep_date"] is None
+
+# PATCH changes only the fields that were sent; the rest keep their seed values
+def test_update_student_only_sent_fields():
+    response = client.patch("/students/1", json={"grade_level": "10th"})
+    assert response.status_code == 200
+    student = response.json()
+    assert student["grade_level"] == "10th"
+    assert student["first_name"] == "Jeff"
+    assert student["next_iep_date"] == "2026-12-11"
+
+# PATCH with an empty body is the client's mistake: 400, not 500
+def test_update_student_empty_body():
+    response = client.patch("/students/1", json={})
+    assert response.status_code == 400
+    assert response.json()["detail"] == "No fields to update"
+
+# PATCH null on a NOT NULL column: 400, and the student is unchanged
+def test_update_student_required_field_null():
+    response = client.patch("/students/1", json={"first_name": None})
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Required field cannot be empty"
+    assert client.get("/students/1").json()["first_name"] == "Jeff"
+
+# PATCH someone else's student (Annie, teacher 3): 404
+def test_update_student_not_mine():
+    response = client.patch("/students/3", json={"grade_level": "10th"})
+    assert response.status_code == 404
