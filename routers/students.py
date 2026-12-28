@@ -3,7 +3,7 @@ from fastapi import APIRouter, HTTPException
 from config import CURRENT_TEACHER_ID
 from db import get_conn
 from models import StudentCreate, StudentUpdate
-from psycopg import sql
+from psycopg import errors, sql
 
 router = APIRouter(prefix="/students", tags=["students"])
 
@@ -70,16 +70,22 @@ def delete_student(student_id: int):
 @router.patch("/{student_id}")
 def update_student(student_id: int, changes: StudentUpdate):
     sent = changes.model_dump(exclude_unset=True)
+    if not sent:
+        raise HTTPException(status_code=400, detail="No fields to update")
     set_list = sql.SQL(", ").join(sql.SQL("{} = %s").format(sql.Identifier(col)) for col in sent)
-    with get_conn() as conn:
-        student = conn.execute(
-            sql.SQL("""
-            UPDATE students 
-            SET {} 
-            WHERE student_id = %s AND teacher_id = %s RETURNING *
-            """).format(set_list), 
-            [*sent.values(), student_id, CURRENT_TEACHER_ID],
+    try:
+        with get_conn() as conn:
+            student = conn.execute(
+                sql.SQL("""
+                UPDATE students 
+                SET {} 
+                WHERE student_id = %s AND teacher_id = %s RETURNING *
+                """).format(set_list), 
+                [*sent.values(), student_id, CURRENT_TEACHER_ID],
             ).fetchone()
+    except errors.NotNullViolation:
+        raise HTTPException(status_code=400, detail="Required field cannot be empty")
+
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
     return student
