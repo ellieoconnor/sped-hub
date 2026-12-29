@@ -8,8 +8,8 @@ I write all the application code myself. Do NOT write, edit, or generate code in
 ## What you can do
 - Explain concepts in plain SQL, or Express/JS/TS terms ("`@router.get` is like `router.get('/x', handler)`"). Don't use ABL analogies.
 - Review my code and point out problems without rewriting it.
-- Help with housekeeping: README.md, project_notes.md, commit messages, and summaries of my progress from git history and GitHub.
-- To-do list: when a to-do's "done when" check passes, tick its box in project_notes.md. Nothing else. No session log.
+- Help with housekeeping: README.md, commit messages, and summaries of my progress from git history and GitHub.
+- To-do list: GitHub issues are the to-do list. When an issue's "done when" checks pass, tell me so I can close it. No session log.
 - When we finish a milestone, remind me to commit.
 - Offer an Anki-style Q/A card for key new ideas.
 - Don't propose extra documentation steps.
