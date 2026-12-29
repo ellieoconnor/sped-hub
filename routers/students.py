@@ -61,8 +61,13 @@ def create_student(new_student: StudentCreate):
 # DELETE one student
 @router.delete("/{student_id}", status_code=204)
 def delete_student(student_id: int):
-    with get_conn() as conn:
-        student = conn.execute("DELETE FROM students WHERE student_id = %s AND teacher_id = %s RETURNING student_id", (student_id, CURRENT_TEACHER_ID),).fetchone()
+    try:
+        with get_conn() as conn:
+            student = conn.execute("""
+            DELETE FROM students WHERE student_id = %s AND teacher_id = %s RETURNING student_id
+            """, (student_id, CURRENT_TEACHER_ID),).fetchone()
+    except errors.ForeignKeyViolation:
+        raise HTTPException(status_code=409, detail="Student has records linked to them and can't be deleted")
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
 

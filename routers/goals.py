@@ -137,15 +137,18 @@ def update_goal(goal_id: int, changes: GoalUpdate):
 # DELETE — delete one goal
 @router.delete("/goals/{goal_id}", status_code=204)
 def delete_goal(goal_id: int):
-    with get_conn() as conn:
-        goal = conn.execute(
-            """
-            DELETE FROM student_goals
-            WHERE goal_id = %s
-              AND student_id IN (SELECT student_id FROM students WHERE teacher_id = %s)
-            RETURNING goal_id
-            """,
-            (goal_id, CURRENT_TEACHER_ID),
-        ).fetchone()
+    try:
+        with get_conn() as conn:
+            goal = conn.execute(
+                """
+                DELETE FROM student_goals
+                WHERE goal_id = %s
+                    AND student_id IN (SELECT student_id FROM students WHERE teacher_id = %s)
+                RETURNING goal_id
+                """,
+                (goal_id, CURRENT_TEACHER_ID),
+            ).fetchone()
+    except errors.ForeignKeyViolation:
+        raise HTTPException(status_code=409, detail="Goal has scores and can't be deleted")
     if not goal:
         raise HTTPException(status_code=404, detail="Goal not found")
